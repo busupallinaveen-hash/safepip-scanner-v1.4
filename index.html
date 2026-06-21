@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>safe-pip — Security Suite</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+:root{--bg:#06090e;--s1:#0b0f17;--s2:#10161f;--b1:#1a2535;--b2:#1f2e40;--t1:#c5d0de;--t2:#5e7080;--t3:#2d3d4e;--green:#00d4aa;--amber:#f5a623;--blue:#4da3ff;--purple:#9f7aea;--mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font-family:var(--sans);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--s1);border-bottom:1px solid var(--b1);padding:0 20px;display:flex;align-items:stretch;height:46px;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:9px;padding-right:20px;border-right:1px solid var(--b1);margin-right:16px}
+.shield{width:26px;height:26px;background:var(--green);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.shield svg{width:14px;height:14px}
+.brand-name{font-family:var(--mono);font-size:.88rem;font-weight:700;color:#fff}
+.brand-sub{font-size:.6rem;color:var(--t2);letter-spacing:.5px}
+.tabs{display:flex;gap:0}
+.tab{display:flex;align-items:center;gap:8px;padding:0 18px;font-size:.75rem;font-weight:500;color:var(--t2);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;border:none;background:transparent}
+.tab:hover{color:var(--t1)}
+.tab.active{border-bottom-color:currentColor}
+.tab[data-part="1"].active{color:var(--green)}
+.tab[data-part="2"].active{color:var(--amber)}
+.tab[data-part="3"].active{color:var(--blue)}
+.tab[data-part="4"].active{color:var(--purple)}
+.tab-num{width:18px;height:18px;border-radius:4px;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:.6rem;font-family:var(--mono);color:var(--t3);flex-shrink:0;transition:all .15s}
+.tab.active .tab-num{color:#fff}
+.tab[data-part="1"].active .tab-num{background:var(--green)}
+.tab[data-part="2"].active .tab-num{background:var(--amber)}
+.tab[data-part="3"].active .tab-num{background:var(--blue)}
+.tab[data-part="4"].active .tab-num{background:var(--purple)}
+.version{margin-left:auto;display:flex;align-items:center;font-family:var(--mono);font-size:.62rem;color:var(--t3);gap:6px}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.frame-container{flex:1;position:relative;overflow:hidden}
+.part-frame{position:absolute;inset:0;width:100%;height:100%;border:none;background:var(--bg);transition:opacity .2s,visibility .2s}
+.part-frame.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);font-family:var(--mono);font-size:.8rem;color:var(--t3);transition:opacity .3s}
+.loading.done{opacity:0;pointer-events:none}
+.sp{display:inline-block;width:12px;height:12px;border:1.5px solid var(--b2);border-top-color:var(--green);border-radius:50%;animation:rot .7s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <div class="shield"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7V13C3 17.5 7 21.7 12 23C17 21.7 21 17.5 21 13V7L12 2Z" fill="#06090e"/><path d="M9 12L11 14L15 10" stroke="#06090e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div><div class="brand-name">safe-pip</div><div class="brand-sub">v1.0 · security suite</div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-part="1" onclick="switchPart(1)"><span class="tab-num">1</span>Scanner</button>
+    <button class="tab" data-part="2" onclick="switchPart(2)"><span class="tab-num">2</span>Threat Intel</button>
+    <button class="tab" data-part="3" onclick="switchPart(3)"><span class="tab-num">3</span>Dashboard</button>
+    <button class="tab" data-part="4" onclick="switchPart(4)"><span class="tab-num">4</span>Policy &amp; CI/CD</button>
+  </div>
+  <div class="version"><div class="status-dot"></div>safe-pip v1.0</div>
+</div>
+
+<div class="frame-container">
+  <div class="loading" id="loader"><span class="sp"></span>Loading…</div>
+  <iframe class="part-frame"        id="f1" src="part1-scanner.html"   onload="frameLoaded(1)"></iframe>
+  <iframe class="part-frame hidden" id="f2" src="part2-intel.html"     onload="frameLoaded(2)"></iframe>
+  <iframe class="part-frame hidden" id="f3" src="part3-dashboard.html" onload="frameLoaded(3)"></iframe>
+  <iframe class="part-frame hidden" id="f4" src="part4-policy.html"    onload="frameLoaded(4)"></iframe>
+</div>
+
+<script>
+var loaded = {};
+var current = 1;
+
+function frameLoaded(n) {
+  loaded[n] = true;
+  if (n === current) {
+    document.getElementById('loader').classList.add('done');
+  }
+}
+
+function switchPart(n) {
+  if (n === current) return;
+
+  // Show loader if not yet loaded
+  if (!loaded[n]) {
+    document.getElementById('loader').classList.remove('done');
+  }
+
+  // Update tabs
+  document.querySelectorAll('.tab').forEach(function(t) {
+    t.classList.remove('active');
+  });
+  document.querySelector('.tab[data-part="'+n+'"]').classList.add('active');
+
+  // Swap frames
+  document.getElementById('f' + current).classList.add('hidden');
+  document.getElementById('f' + n).classList.remove('hidden');
+
+  // Hide loader if already loaded
+  if (loaded[n]) {
+    document.getElementById('loader').classList.add('done');
+  }
+
+  current = n;
+}
+
+// Start with loader shown, hide once part 1 loads
+window.addEventListener('load', function() {
+  if (loaded[1]) {
+    document.getElementById('loader').classList.add('done');
+  }
+});
+</script>
+</body>
+</html>

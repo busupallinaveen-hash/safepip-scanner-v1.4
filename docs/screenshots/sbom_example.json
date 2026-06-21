@@ -1,0 +1,145 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "serialNumber": "urn:uuid:e8c149a8-6d89-4555-8184-3df4a36f0bdf",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-05-31T05:33:06.898646+00:00",
+    "tools": [
+      {
+        "vendor": "safe-pip",
+        "name": "safe-pip",
+        "version": "1.0.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "scanned-environment",
+      "version": "0.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/requests@2.34.2",
+      "name": "requests",
+      "version": "2.34.2",
+      "purl": "pkg:pypi/requests@2.34.2",
+      "properties": [
+        {
+          "name": "safe-pip:score",
+          "value": "0"
+        },
+        {
+          "name": "safe-pip:verdict",
+          "value": "LOW"
+        },
+        {
+          "name": "safe-pip:decision",
+          "value": "INSTALL"
+        },
+        {
+          "name": "safe-pip:finding:0",
+          "value": "LOW \u2014 Network call in __init__.py: `requests.get(`"
+        },
+        {
+          "name": "safe-pip:finding:1",
+          "value": "LOW \u2014 Network call in __init__.py: `requests.post(`"
+        },
+        {
+          "name": "safe-pip:finding:2",
+          "value": "LOW \u2014 'requests' is a well-known, widely-trusted PyPI package"
+        }
+      ],
+      "description": "'requests' is a well-established, widely-used package with a strong security track record. Risk score is 0/100. Safe to install.",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/flask@3.1.3",
+      "name": "flask",
+      "version": "3.1.3",
+      "purl": "pkg:pypi/flask@3.1.3",
+      "properties": [
+        {
+          "name": "safe-pip:score",
+          "value": "0"
+        },
+        {
+          "name": "safe-pip:verdict",
+          "value": "LOW"
+        },
+        {
+          "name": "safe-pip:decision",
+          "value": "INSTALL"
+        },
+        {
+          "name": "safe-pip:finding:0",
+          "value": "HIGH \u2014 exec/eval on non-constant argument in cli.py"
+        },
+        {
+          "name": "safe-pip:finding:1",
+          "value": "MEDIUM \u2014 Dormancy break: inactive 3.0 years then 46 new releases \u2014 possible maintainer takeover"
+        },
+        {
+          "name": "safe-pip:finding:2",
+          "value": "LOW \u2014 'flask' is a well-known, widely-trusted PyPI package"
+        }
+      ],
+      "description": "'flask' is a well-established, widely-used package with a strong security track record. Risk score is 0/100. Safe to install.",
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/numpy@2.4.6",
+      "name": "numpy",
+      "version": "2.4.6",
+      "purl": "pkg:pypi/numpy@2.4.6",
+      "properties": [
+        {
+          "name": "safe-pip:score",
+          "value": "0"
+        },
+        {
+          "name": "safe-pip:verdict",
+          "value": "LOW"
+        },
+        {
+          "name": "safe-pip:decision",
+          "value": "INSTALL"
+        },
+        {
+          "name": "safe-pip:finding:0",
+          "value": "MEDIUM \u2014 Dormancy break: inactive 3.9 years then 128 new releases \u2014 possible maintainer takeover"
+        },
+        {
+          "name": "safe-pip:finding:1",
+          "value": "LOW \u2014 System import in _ctypeslib.py: `import ctypes`"
+        },
+        {
+          "name": "safe-pip:finding:2",
+          "value": "LOW \u2014 System import in _internal.py: `import ctypes`"
+        },
+        {
+          "name": "safe-pip:finding:3",
+          "value": "LOW \u2014 'numpy' is a well-known, widely-trusted PyPI package"
+        }
+      ],
+      "author": "Travis E. Oliphant et al.",
+      "description": "'numpy' is a well-established, widely-used package with a strong security track record. Risk score is 0/100. Safe to install.",
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+        }
+      ]
+    }
+  ]
+}

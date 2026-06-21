@@ -1,0 +1,5 @@
+[safe-pip] requests v2.34.2 | score=0 | LOW | INSTALL | 0.87s
+  [LOW] Info: Network call in __init__.py: `requests.get(`
+  [LOW] Info: Network call in __init__.py: `requests.post(`
+  [LOW] Reputation: 'requests' is a well-known, widely-trusted PyPI package
+  RULE: allowlist: 'requests' is trusted

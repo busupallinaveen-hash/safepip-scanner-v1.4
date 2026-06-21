@@ -1,0 +1,20 @@
+# Aliases — should resolve to real package
+sklearn
+cv2
+PIL
+bs4
+
+# Deprecated but legitimate (official Google packages)
+tensorflow-gpu
+tensorflow-cpu
+
+# Real packages with known CVEs — should WARN not BLOCK
+pycrypto
+
+# Packages that exist but are suspicious
+panda
+sklearn
+
+# Not on PyPI but clean name — should forward to pip
+my-private-package
+totally-nonexistent-xyz

@@ -1,0 +1,7 @@
+include LICENSE
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include safe_pip/py.typed
+recursive-include tests *.py
+recursive-include .github *

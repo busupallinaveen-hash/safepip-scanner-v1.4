@@ -1,0 +1,8 @@
+safe-pip sbom — scanning 3 package(s)
+
+  requests → score 0 INSTALL
+  flask → score 0 INSTALL
+  numpy → score 0 INSTALL
+
+✓ SBOM written to /tmp/sbom_example.json
+  CycloneDX SBOM — 3 components, 0 blocked, 0 warned

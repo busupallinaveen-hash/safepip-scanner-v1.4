@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safe-pip-scanner"
+version = "1.4.0"
+description = "Python package security scanner — detects typosquats, CVEs, malicious code, and supply-chain risks before install"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+authors = [
+  { name = "safe-pip contributors" }
+]
+keywords = ["pip", "security", "pypi", "malware", "typosquat", "supply-chain"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.8",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Topic :: System :: Installation/Setup",
+]
+dependencies = [
+  # Core UI — required for terminal output
+  "click>=8.0",
+  "rich>=13.0",
+  # YAML config file support
+  "pyyaml>=6.0",
+  # Optional AI analysis (only used when ANTHROPIC_API_KEY is set)
+  # Not strictly required — scanner works fully without it
+  "anthropic>=0.20",
+  # NOTE: 'requests' intentionally NOT listed here.
+  # safe-pip uses Python's stdlib urllib for all HTTP calls so it cannot
+  # be broken by a user uninstalling requests.
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.0",
+  "pytest-mock>=3.0",
+  "responses>=0.23",
+  "build>=0.10",
+  "twine>=4.0",
+]
+
+[project.urls]
+Homepage       = "https://github.com/safe-pip/safe-pip"
+Documentation  = "https://github.com/safe-pip/safe-pip#readme"
+Repository     = "https://github.com/safe-pip/safe-pip"
+"Bug Tracker"  = "https://github.com/safe-pip/safe-pip/issues"
+
+[project.scripts]
+safe-pip = "safe_pip.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["safe_pip*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+
+[tool.setuptools.package-data]
+safe_pip = ["py.typed"]

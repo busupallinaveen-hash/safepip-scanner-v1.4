@@ -1,0 +1,8 @@
+# Development and testing dependencies for safe-pip
+# Install with: pip install -r requirements-dev.txt
+
+pytest>=7.0
+pytest-mock>=3.0
+responses>=0.23
+build>=0.10
+twine>=4.0

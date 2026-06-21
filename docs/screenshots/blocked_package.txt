@@ -1,0 +1,10 @@
+[safe-pip] langchian v0.2.5 | score=100 | HIGH | BLOCK | 0.57s
+  [HIGH] Supply Chain: Confirmed threat: typosquat targeting 'langchain'
+  [MEDIUM] Code: High release velocity: 1.2 releases/day (4 total)
+  [LOW] Info: Network call in splitter.py: `requests.get(`
+  [MEDIUM] Reputation: Package is less than 1 year old (4.8 months)
+  [LOW] Reputation: No homepage URL — reduces auditability
+  [LOW] Reputation: No license specified
+  RULE: rule: Block likely typosquats (>=85% similar to known package)
+  RULE: rule: Warn for packages less than 1 year old
+  RULE: typosquat: package is in the known-threat database

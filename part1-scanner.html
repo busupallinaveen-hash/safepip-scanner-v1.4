@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scanner — safe-pip</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+:root{--bg:#06090e;--s1:#0b0f17;--s2:#10161f;--b1:#1a2535;--b2:#1f2e40;--t1:#c5d0de;--t2:#5e7080;--t3:#2d3d4e;--green:#00d4aa;--amber:#f5a623;--red:#ff5f6d;--blue:#4da3ff;--purple:#9f7aea;--mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font-family:var(--sans);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+.main{flex:1;overflow-y:auto;padding:24px 32px}
+.section-title{font-size:.65rem;font-weight:600;letter-spacing:.08em;color:var(--t3);text-transform:uppercase;margin-bottom:12px}
+/* Input bar */
+.input-bar{display:flex;gap:10px;margin-bottom:28px}
+.pkg-input{flex:1;background:var(--s2);border:1px solid var(--b2);border-radius:8px;padding:11px 16px;font-family:var(--mono);font-size:.85rem;color:var(--t1);outline:none;transition:border-color .2s}
+.pkg-input:focus{border-color:var(--green)}
+.pkg-input::placeholder{color:var(--t3)}
+.scan-btn{background:var(--green);color:#06090e;border:none;border-radius:8px;padding:11px 24px;font-family:var(--sans);font-size:.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;transition:opacity .2s;white-space:nowrap}
+.scan-btn:hover{opacity:.88}
+.scan-btn:disabled{opacity:.4;cursor:not-allowed}
+.scan-btn .sp{width:12px;height:12px;border:2px solid rgba(6,9,14,.4);border-top-color:#06090e;border-radius:50%;animation:rot .7s linear infinite;display:none}
+.scan-btn.loading .sp{display:block}
+.scan-btn.loading .btn-label{display:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* Quick scan pills */
+.quick-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.pill{background:var(--s2);border:1px solid var(--b1);border-radius:20px;padding:5px 14px;font-size:.72rem;font-family:var(--mono);color:var(--t2);cursor:pointer;transition:all .15s}
+.pill:hover{border-color:var(--green);color:var(--green)}
+/* Pipeline stages */
+.pipeline{display:flex;flex-direction:column;gap:6px;margin-bottom:28px}
+.stage{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:6px;background:var(--s1);border:1px solid var(--b1);font-size:.75rem;transition:all .2s}
+.stage.active{border-color:var(--green);background:rgba(0,212,170,.05)}
+.stage.done{border-color:var(--b1);opacity:.7}
+.stage.error{border-color:var(--red);background:rgba(255,95,109,.05)}
+.stage-icon{width:18px;height:18px;border-radius:50%;background:var(--b1);display:flex;align-items:center;justify-content:center;font-size:.6rem;flex-shrink:0}
+.stage.active .stage-icon{background:var(--green);color:#06090e}
+.stage.done .stage-icon{background:var(--b2);color:var(--t2)}
+.stage.error .stage-icon{background:var(--red);color:#fff}
+.stage-label{color:var(--t2);flex:1}
+.stage.active .stage-label{color:var(--t1)}
+.stage-detail{font-family:var(--mono);font-size:.65rem;color:var(--t3)}
+.sp-sm{width:10px;height:10px;border:1.5px solid rgba(0,212,170,.3);border-top-color:var(--green);border-radius:50%;animation:rot .7s linear infinite}
+/* Result card */
+.result-card{background:var(--s1);border:1px solid var(--b1);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.result-card.block{border-color:rgba(255,95,109,.4)}
+.result-card.warn{border-color:rgba(245,166,35,.4)}
+.result-card.install{border-color:rgba(0,212,170,.3)}
+.result-header{padding:16px 20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--b1)}
+.verdict-badge{border-radius:6px;padding:4px 12px;font-size:.7rem;font-weight:600;font-family:var(--mono)}
+.verdict-badge.LOW{background:rgba(0,212,170,.12);color:var(--green)}
+.verdict-badge.MEDIUM{background:rgba(245,166,35,.12);color:var(--amber)}
+.verdict-badge.HIGH{background:rgba(255,95,109,.12);color:var(--red)}
+.decision-badge{border-radius:6px;padding:4px 12px;font-size:.7rem;font-weight:600}
+.decision-badge.INSTALL{background:var(--green);color:#06090e}
+.decision-badge.WARN{background:var(--amber);color:#06090e}
+.decision-badge.BLOCK{background:var(--red);color:#fff}
+.pkg-name{font-family:var(--mono);font-size:1rem;font-weight:600;color:#fff}
+.pkg-version{font-size:.75rem;color:var(--t2);margin-top:2px}
+.score-ring{width:52px;height:52px;flex-shrink:0;margin-left:auto}
+.score-ring svg{transform:rotate(-90deg)}
+.score-num{font-family:var(--mono);font-size:.7rem;font-weight:600;text-anchor:middle;dominant-baseline:central;transform:rotate(90deg);transform-box:fill-box}
+/* Metrics grid */
+.metrics-row{display:flex;gap:0;padding:14px 20px;border-bottom:1px solid var(--b1)}
+.metric{flex:1;text-align:center;padding:8px}
+.metric-label{font-size:.6rem;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.metric-val{font-family:var(--mono);font-size:.9rem;font-weight:600}
+.metric-bar{height:3px;border-radius:2px;background:var(--b2);margin-top:6px;overflow:hidden}
+.metric-fill{height:100%;border-radius:2px;transition:width .6s ease}
+/* Facts row */
+.facts-row{display:flex;flex-wrap:wrap;gap:10px;padding:14px 20px;border-bottom:1px solid var(--b1)}
+.fact{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--t2)}
+.fact strong{color:var(--t1)}
+/* Findings */
+.findings-list{padding:14px 20px}
+.finding{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--b1);font-size:.75rem}
+.finding:last-child{border-bottom:none}
+.finding-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.finding-dot.low{background:var(--green)}
+.finding-dot.medium{background:var(--amber)}
+.finding-dot.high{background:var(--red)}
+.finding-cat{color:var(--t3);width:90px;flex-shrink:0;font-family:var(--mono);font-size:.65rem}
+.finding-text{color:var(--t1);flex:1}
+/* Analysis */
+.analysis-box{padding:14px 20px;border-top:1px solid var(--b1);font-size:.75rem;color:var(--t2);line-height:1.6}
+.analysis-box strong{color:var(--t1);display:block;margin-bottom:4px}
+/* Error state */
+.error-box{background:rgba(255,95,109,.06);border:1px solid rgba(255,95,109,.3);border-radius:8px;padding:16px;color:var(--red);font-size:.8rem;margin-bottom:20px;display:none}
+/* Empty state */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:10px;color:var(--t3)}
+.empty-icon{font-size:2.5rem;opacity:.3}
+.empty-text{font-size:.8rem}
+/* Rule triggers */
+.rule-triggers{padding:10px 20px;border-top:1px solid var(--b1);display:flex;flex-direction:column;gap:4px}
+.rule-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.25);border-radius:4px;padding:3px 10px;font-size:.65rem;color:var(--amber);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="main">
+  <p class="section-title">Package Scanner</p>
+
+  <div class="input-bar">
+    <input class="pkg-input" id="pkgInput" type="text" placeholder="requests, numpy==1.24.0, flask>=2.0…" autocomplete="off" autocorrect="off" spellcheck="false">
+    <button class="scan-btn" id="scanBtn" onclick="startScan()">
+      <span class="sp"></span>
+      <span class="btn-label">▶ Scan</span>
+    </button>
+  </div>
+
+  <p class="section-title">Quick scan</p>
+  <div class="quick-pills">
+    <span class="pill" onclick="quickScan('requests')">requests</span>
+    <span class="pill" onclick="quickScan('numpy')">numpy</span>
+    <span class="pill" onclick="quickScan('colourama')">colourama ⚠</span>
+    <span class="pill" onclick="quickScan('cryptography')">cryptography</span>
+    <span class="pill" onclick="quickScan('django')">django</span>
+    <span class="pill" onclick="quickScan('numpyy')">numpyy ⚠</span>
+    <span class="pill" onclick="quickScan('setup-tools')">setup-tools ⚠</span>
+    <span class="pill" onclick="quickScan('flask')">flask</span>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="pipeline" style="display:none">
+    <p class="section-title">Scan pipeline</p>
+    <div class="pipeline" id="stages"></div>
+  </div>
+
+  <div id="resultArea">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🛡</div>
+      <div class="empty-text">Enter a package name above to begin scanning</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STAGES = [
+  { key:'intercept',      label:'Intercept pip install',         detail:'' },
+  { key:'pypi_fetch',     label:'Fetch PyPI metadata',           detail:'' },
+  { key:'typosquat',      label:'Typosquat detection',           detail:'' },
+  { key:'osv_lookup',     label:'OSV CVE database lookup',       detail:'' },
+  { key:'dl_stats',       label:'Download statistics',           detail:'' },
+  { key:'static',         label:'Static metadata analysis',      detail:'' },
+  { key:'ai_scoring',     label:'Claude AI risk scoring',        detail:'' },
+];
+
+function scoreColor(s) {
+  if (s <= 30) return 'var(--green)';
+  if (s <= 65) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function quickScan(name) {
+  document.getElementById('pkgInput').value = name;
+  startScan();
+}
+
+async function startScan() {
+  const pkg = document.getElementById('pkgInput').value.trim();
+  if (!pkg) return;
+
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('emptyState') && (document.getElementById('emptyState').style.display = 'none');
+  document.getElementById('pipeline').style.display = 'block';
+
+  // Render pipeline stages
+  const stagesEl = document.getElementById('stages');
+  stagesEl.innerHTML = STAGES.map((s, i) =>
+    `<div class="stage" id="st_${s.key}">
+      <div class="stage-icon">${i+1}</div>
+      <div class="stage-label">${s.label}</div>
+      <div class="stage-detail" id="sd_${s.key}"></div>
+    </div>`
+  ).join('');
+
+  // Simulate progressive pipeline (real data via Anthropic API)
+  let result;
+  try {
+    result = await runScanPipeline(pkg);
+  } catch(e) {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    const eb = document.getElementById('errorBox');
+    eb.textContent = '⚠ ' + e.message;
+    eb.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = false;
+  btn.classList.remove('loading');
+  renderResult(result);
+}
+
+async function runScanPipeline(pkg) {
+  function setStage(key, state, detail) {
+    const el = document.getElementById('st_' + key);
+    if (!el) return;
+    el.className = 'stage ' + state;
+    const icon = el.querySelector('.stage-icon');
+    if (state === 'active') icon.innerHTML = '<div class="sp-sm"></div>';
+    else if (state === 'done') icon.innerHTML = '✓';
+    else if (state === 'error') icon.innerHTML = '✕';
+    if (detail) document.getElementById('sd_' + key).textContent = detail;
+  }
+
+  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // Stage: intercept
+  setStage('intercept', 'active', `pip install ${pkg}`);
+  await delay(180);
+  setStage('intercept', 'done', `pip install ${pkg}`);
+
+  // Stage: pypi_fetch  
+  setStage('pypi_fetch', 'active', 'querying pypi.org…');
+  const pypiData = await fetchPyPI(pkg);
+  if (!pypiData) {
+    setStage('pypi_fetch', 'error', 'not found on PyPI');
+  } else {
+    setStage('pypi_fetch', 'done', `${pypiData.name} v${pypiData.version} by ${pypiData.author}`);
+  }
+
+  // Stage: typosquat
+  setStage('typosquat', 'active', 'Levenshtein similarity analysis…');
+  await delay(120);
+  const typoResult = checkTyposquat(pkg);
+  const typoDetail = typoResult.known_threat ? '⚠ KNOWN THREAT' :
+                     typoResult.likely_typosquat ? `⚠ ${typoResult.highest_similarity}% similar to ${typoResult.similar_legit_package}` :
+                     'no typosquat detected';
+  setStage('typosquat', typoResult.known_threat ? 'error' : 'done', typoDetail);
+
+  // Stage: osv
+  setStage('osv_lookup', 'active', 'querying OSV database…');
+  const osvData = await fetchOSV(pkg.split(/[>=<!~\[]/)[0].trim(), pypiData?.version);
+  const osvDetail = osvData.error ? 'unavailable' :
+                    osvData.total === 0 ? 'no known CVEs' :
+                    `${osvData.total} vulns (${osvData.active} active)`;
+  setStage('osv_lookup', osvData.total > 0 ? 'error' : 'done', osvDetail);
+
+  // Stage: dl_stats
+  setStage('dl_stats', 'active', 'fetching pypistats.org…');
+  const dlData = await fetchDLStats(pkg.split(/[>=<!~\[]/)[0].trim());
+  setStage('dl_stats', 'done', dlData.human || 'unavailable');
+
+  // Stage: static
+  setStage('static', 'active', 'inspecting metadata patterns…');
+  await delay(100);
+  const staticData = runStaticAnalysis(pkg.split(/[>=<!~\[]/)[0].trim(), pypiData);
+  setStage('static', 'done', `${staticData.findings.length} signal(s) found`);
+
+  // Stage: AI scoring
+  setStage('ai_scoring', 'active', 'sending to Claude…');
+  const aiResult = await callClaudeAI(pkg, pypiData, typoResult, osvData, dlData, staticData);
+  setStage('ai_scoring', 'done', `score: ${aiResult.score}/100 → ${aiResult.decision}`);
+
+  return {
+    package: pkg.split(/[>=<!~\[]/)[0].trim(),
+    raw_input: pkg,
+    pypi: pypiData,
+    typo: typoResult,
+    osv: osvData,
+    dl_stats: dlData,
+    static: staticData,
+    ai: aiResult,
+  };
+}
+
+async function fetchPyPI(pkg) {
+  const name = pkg.split(/[>=<!~\[]/)[0].trim();
+  try {
+    const r = await fetch(`https://pypi.org/pypi/${encodeURIComponent(name)}/json`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    const info = d.info || {};
+    const releases = d.releases || {};
+    const keys = Object.keys(releases).sort();
+    let ageYears = null;
+    if (keys.length && releases[keys[0]]?.length) {
+      const raw = releases[keys[0]][0].upload_time;
+      if (raw) {
+        ageYears = ((Date.now() - new Date(raw).getTime()) / (365.25 * 86400000)).toFixed(1);
+      }
+    }
+    const latestFiles = releases[info.version] || [];
+    return {
+      name: info.name || name,
+      version: info.version || 'unknown',
+      summary: (info.summary || '').slice(0, 120),
+      author: info.author || info.maintainer || 'unknown',
+      license: info.license || 'not specified',
+      homepage: info.home_page || '',
+      keywords: info.keywords || '',
+      release_count: keys.length,
+      age_years: ageYears,
+      requires_dist: (info.requires_dist || []).slice(0, 8),
+      classifiers: (info.classifiers || []).slice(0, 5),
+      yanked: latestFiles.some(f => f.yanked),
+      pypi_exists: true,
+    };
+  } catch { return null; }
+}
+
+async function fetchOSV(pkg, version) {
+  try {
+    const body = { package: { name: pkg, ecosystem: 'PyPI' } };
+    if (version) body.version = version;
+    const r = await fetch('https://api.osv.dev/v1/query', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) return { total:0, active:0, critical:0, high:0, medium:0, low:0, cve_ids:[], error:null };
+    const d = await r.json();
+    const vulns = d.vulns || [];
+    let critical=0, high=0, medium=0, low=0;
+    const cves = [];
+    vulns.forEach(v => {
+      const sev = extractOSVSeverity(v);
+      if (sev==='CRITICAL') critical++;
+      else if (sev==='HIGH') high++;
+      else if (sev==='MEDIUM') medium++;
+      else low++;
+      (v.aliases||[]).filter(a=>a.startsWith('CVE-')).forEach(c=>{ if(!cves.includes(c)) cves.push(c); });
+    });
+    return { total: vulns.length, active: vulns.length, critical, high, medium, low, cve_ids: cves.slice(0,5), error: null };
+  } catch(e) { return { total:0, active:0, critical:0, high:0, medium:0, low:0, cve_ids:[], error: e.message }; }
+}
+
+function extractOSVSeverity(vuln) {
+  for (const s of (vuln.severity||[])) {
+    const score = parseFloat(s.score);
+    if (!isNaN(score)) {
+      if (score>=9) return 'CRITICAL';
+      if (score>=7) return 'HIGH';
+      if (score>=4) return 'MEDIUM';
+      return 'LOW';
+    }
+    if (['CRITICAL','HIGH','MEDIUM','LOW'].includes(s.score)) return s.score;
+  }
+  const dbsev = vuln.database_specific?.severity;
+  if (dbsev && ['CRITICAL','HIGH','MEDIUM','LOW'].includes(dbsev.toUpperCase())) return dbsev.toUpperCase();
+  return 'LOW';
+}
+
+async function fetchDLStats(pkg) {
+  try {
+    const r = await fetch(`https://pypistats.org/api/packages/${encodeURIComponent(pkg.toLowerCase())}/recent`);
+    if (!r.ok) return { human:'unknown', tier:'unknown', last_day:0, last_week:0, last_month:0, error:null };
+    const d = await r.json();
+    const monthly = d.data?.last_month || 0;
+    const human = monthly>=1e6 ? (monthly/1e6).toFixed(1)+'M/mo' :
+                  monthly>=1000 ? (monthly/1000).toFixed(1)+'K/mo' :
+                  monthly+'/mo';
+    const tier = monthly>=10e6?'popular':monthly>=1e6?'established':monthly>=100000?'moderate':monthly>=1000?'minimal':'new';
+    return { human, tier, last_day: d.data?.last_day||0, last_week: d.data?.last_week||0, last_month: monthly, error: null };
+  } catch(e) { return { human:'unknown', tier:'unknown', last_day:0, last_week:0, last_month:0, error:e.message }; }
+}
+
+const SUSPICIOUS_KEYWORDS = ['password','credential','keylogger','botnet','trojan','stealer','exfil','c2','reverse shell'];
+const SUSPICIOUS_URLS = ['pastebin.com','bit.ly','tinyurl','ngrok.io','requestbin','webhook.site'];
+
+function runStaticAnalysis(pkg, pypi) {
+  if (!pypi) return { findings:[{severity:'high',text:'Package not found on PyPI'}], flags:['not_on_pypi'] };
+  const findings = [];
+  const flags = [];
+  const summary = (pypi.summary||'').toLowerCase();
+  const keywords = (pypi.keywords||'').toLowerCase();
+  const homepage = (pypi.homepage||'').toLowerCase();
+  SUSPICIOUS_KEYWORDS.forEach(kw => {
+    if (summary.includes(kw)||keywords.includes(kw)) {
+      findings.push({severity:'high',text:`Suspicious term '${kw}' in metadata`});
+      flags.push('suspicious_keyword:'+kw);
+    }
+  });
+  SUSPICIOUS_URLS.forEach(u => {
+    if (homepage.includes(u)) { findings.push({severity:'medium',text:`Homepage: suspicious URL (${u})`}); flags.push('suspicious_url'); }
+  });
+  if (!homepage) { findings.push({severity:'low',text:'No homepage URL'}); flags.push('no_homepage'); }
+  if (!pypi.license||pypi.license==='not specified') { findings.push({severity:'low',text:'No license specified'}); flags.push('no_license'); }
+  if (pypi.release_count===1) { findings.push({severity:'medium',text:'Only 1 release ever — brand new package'}); flags.push('single_release'); }
+  if (pypi.yanked) { findings.push({severity:'high',text:'Latest release is yanked from PyPI'}); flags.push('yanked'); }
+  if (!pypi.author||pypi.author==='unknown') { findings.push({severity:'low',text:'No author information'}); flags.push('no_author'); }
+  if ((pypi.requires_dist||[]).length>=8) { findings.push({severity:'low',text:`${pypi.requires_dist.length}+ dependencies listed`}); flags.push('many_deps'); }
+  if (!findings.length) findings.push({severity:'low',text:'No suspicious signals found in metadata'});
+  return { findings, flags };
+}
+
+async function callClaudeAI(pkg, pypi, typo, osv, dl, staticData) {
+  const prompt = buildPrompt(pkg, pypi, typo, osv, dl, staticData);
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
+  const data = await resp.json();
+  let raw = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+  raw = raw.replace(/^```(?:json)?\n?/,'').replace(/\n?```$/,'').trim();
+  try { return JSON.parse(raw); }
+  catch { throw new Error('AI response was not valid JSON: ' + raw.slice(0,200)); }
+}
+
+function buildPrompt(pkg, pypi, typo, osv, dl, staticData) {
+  let ctx = pypi
+    ? `Package: ${pypi.name} v${pypi.version}\nAuthor: ${pypi.author}\nLicense: ${pypi.license}\nSummary: ${pypi.summary}\nAge: ${pypi.age_years} years\nReleases: ${pypi.release_count}\nYanked: ${pypi.yanked}\nDependencies: ${(pypi.requires_dist||[]).map(d=>d.split(' ')[0]).slice(0,5).join(', ')||'none'}\n`
+    : `Package "${pkg}" NOT FOUND on PyPI — highly suspicious.\n`;
+  if (osv.total===0) ctx += 'CVEs: none found in OSV database.\n';
+  else ctx += `CVEs: ${osv.total} total (critical:${osv.critical} high:${osv.high} medium:${osv.medium} low:${osv.low}). IDs: ${osv.cve_ids.slice(0,5).join(', ')||'none listed'}.\n`;
+  if (dl.human && dl.human!=='unknown') ctx += `Downloads: ${dl.human} (tier: ${dl.tier}).\n`;
+  if (typo.known_threat) ctx += `KNOWN THREAT: type=${typo.threat_info?.type}, target=${typo.threat_info?.target}, severity=${typo.threat_info?.severity}.\n`;
+  else if (typo.likely_typosquat) ctx += `TYPOSQUAT ALERT: ${typo.highest_similarity}% similar to '${typo.similar_legit_package}'.\n`;
+  if (staticData.findings.length) {
+    ctx += 'Static analysis:\n' + staticData.findings.map(f=>`  [${f.severity.toUpperCase()}] ${f.text}`).join('\n') + '\n';
+  }
+  return `You are a Python package security analyst.\nAnalyze "${pkg}" for risks.\n\n${ctx}
+Scoring: 0-30=LOW/INSTALL, 31-65=MEDIUM/WARN, 66-100=HIGH/BLOCK.
+Not on PyPI → score>=80. Known typosquats → score>=85. Major packages (numpy,requests,django,flask,pandas,scipy,etc.) → score<=15. Yanked → add +30.
+
+Return ONLY valid JSON (no markdown):
+{"score":<0-100>,"verdict":"<LOW|MEDIUM|HIGH>","decision":"<INSTALL|WARN|BLOCK>","decision_reason":"<max 15 words>","download_estimate":"<e.g. 45M/mo>","known_cves":<int>,"trust_score":<0-100>,"metrics":{"code_risk":<0-100>,"reputation":<0-100>,"typosquat":<0-100>,"dependency":<0-100>,"maintenance":<0-100>},"findings":[{"level":"<low|medium|high>","category":"<Code|Network|Reputation|Supply Chain|Maintenance>","text":"<specific finding>"}],"analysis":"<2-3 sentences>","recommendation":"<1 sentence>"}`;
+}
+
+// Typosquat engine (JS port of typosquat.py)
+const KNOWN_PACKAGES = ['requests','urllib3','httpx','aiohttp','numpy','pandas','scipy','matplotlib','scikit-learn','django','flask','fastapi','starlette','click','typer','rich','colorama','tqdm','pytest','setuptools','pip','wheel','black','flake8','pylint','mypy','ruff','cryptography','pyopenssl','bcrypt','pyjwt','boto3','botocore','sqlalchemy','pymongo','redis','pydantic','marshmallow','attrs','pyyaml','pillow','requests-mock','jinja2','markupsafe','six','packaging','importlib-metadata','virtualenv','celery','paramiko','certifi','loguru','structlog'];
+const KNOWN_THREATS = {
+  'colourama':{type:'typosquat',target:'colorama',severity:'HIGH'},
+  'colourama2':{type:'typosquat',target:'colorama',severity:'HIGH'},
+  'setup-tools':{type:'typosquat',target:'setuptools',severity:'HIGH'},
+  'setuptool':{type:'typosquat',target:'setuptools',severity:'HIGH'},
+  'requets':{type:'typosquat',target:'requests',severity:'HIGH'},
+  'python-sqlite':{type:'malicious',target:null,severity:'HIGH'},
+  'diango':{type:'typosquat',target:'django',severity:'HIGH'},
+  'flassk':{type:'typosquat',target:'flask',severity:'HIGH'},
+  'numpyy':{type:'typosquat',target:'numpy',severity:'HIGH'},
+  'pandes':{type:'typosquat',target:'pandas',severity:'HIGH'},
+  'anthropics':{type:'typosquat',target:'anthropic',severity:'HIGH'},
+};
+
+function levenshtein(a, b) {
+  if (a===b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({length:a.length+1},(_,i)=>i);
+  for (let j=1;j<=b.length;j++) {
+    const curr = [j];
+    for (let i=1;i<=a.length;i++) {
+      const cost = a[i-1]===b[j-1]?0:1;
+      curr.push(Math.min(prev[i]+1, curr[i-1]+1, prev[i-1]+cost));
+    }
+    prev = curr;
+  }
+  return prev[a.length];
+}
+
+function normalise(n) { return n.toLowerCase().replace(/[-_.]+/g,'-').replace(/^-|-$/g,''); }
+function similarity(a, b) {
+  if (a===b) return 100;
+  const max = Math.max(a.length, b.length);
+  if (!max) return 100;
+  return Math.round((1 - levenshtein(a,b)/max)*100);
+}
+
+function checkTyposquat(pkg) {
+  const norm = normalise(pkg.split(/[>=<!~\[]/)[0].trim());
+  if (KNOWN_THREATS[norm]) {
+    const t = KNOWN_THREATS[norm];
+    return { known_threat:true, threat_info:t, top_matches:[], highest_similarity:100, likely_typosquat:true, similar_legit_package:t.target };
+  }
+  const scores = KNOWN_PACKAGES.map(l => ({ package:l, similarity: similarity(norm, normalise(l)) }))
+                               .sort((a,b)=>b.similarity-a.similarity).slice(0,5);
+  if (scores[0]?.similarity===100) {
+    return { known_threat:false, threat_info:null, top_matches:scores, highest_similarity:100, likely_typosquat:false, similar_legit_package:null };
+  }
+  const highest = scores[0]?.similarity||0;
+  const likely = highest>=75 && norm.length>=4;
+  return { known_threat:false, threat_info:null, top_matches:scores, highest_similarity:highest, likely_typosquat:likely, similar_legit_package: likely ? scores[0].package : null };
+}
+
+// Policy evaluation
+function evaluatePolicy(result) {
+  const ai = result.ai||{};
+  const score = ai.score||0;
+  const decision = score>65?'BLOCK':score>30?'WARN':'INSTALL';
+  const triggered = [];
+  if (!result.pypi) triggered.push('Not found on PyPI → BLOCK');
+  if (result.typo?.known_threat) triggered.push('Known threat database → BLOCK');
+  if (result.typo?.likely_typosquat) triggered.push(`Typosquat (${result.typo.highest_similarity}% similar to ${result.typo.similar_legit_package}) → BLOCK`);
+  if (result.osv?.total > 0) triggered.push(`${result.osv.total} known CVE(s) found`);
+  return { final_decision: ai.decision||decision, triggered_rules: triggered };
+}
+
+function renderResult(result) {
+  const ai = result.ai||{};
+  const pol = evaluatePolicy(result);
+  const verdict = ai.verdict||'LOW';
+  const decision = pol.final_decision||ai.decision||'INSTALL';
+  const score = ai.score||0;
+  const metrics = ai.metrics||{};
+  const findings = ai.findings||[];
+
+  const cardClass = decision==='BLOCK'?'block':decision==='WARN'?'warn':'install';
+  const sc = scoreColor(score);
+
+  // Score ring SVG
+  const cx=26,cy=26,r=20,circumference=2*Math.PI*r;
+  const dashoffset = circumference - (score/100)*circumference;
+  const ringColor = sc;
+
+  const factsHtml = [
+    result.pypi?.author && `<span class="fact"><strong>Author</strong> ${result.pypi.author}</span>`,
+    result.pypi?.age_years && `<span class="fact"><strong>Age</strong> ${result.pypi.age_years}y</span>`,
+    result.pypi?.release_count && `<span class="fact"><strong>Releases</strong> ${result.pypi.release_count}</span>`,
+    result.dl_stats?.human && `<span class="fact"><strong>Downloads</strong> ${result.dl_stats.human}</span>`,
+    `<span class="fact"><strong>CVEs</strong> <span style="color:${result.osv?.total>0?'var(--red)':'var(--green)'}">${result.osv?.total||0}</span></span>`,
+    result.pypi?.license && `<span class="fact"><strong>License</strong> ${result.pypi.license}</span>`,
+    result.typo?.likely_typosquat && `<span class="fact" style="color:var(--amber)">⚠ Typosquat of ${result.typo.similar_legit_package}</span>`,
+    result.typo?.known_threat && `<span class="fact" style="color:var(--red)">⛔ KNOWN THREAT</span>`,
+  ].filter(Boolean).join('');
+
+  const metricsHtml = Object.entries({
+    'Code Risk':'code_risk','Reputation':'reputation','Typosquat':'typosquat','Deps':'dependency','Maint.':'maintenance'
+  }).map(([label,key]) => {
+    const val = metrics[key]||0;
+    const c = scoreColor(val);
+    return `<div class="metric">
+      <div class="metric-label">${label}</div>
+      <div class="metric-val" style="color:${c}">${val}</div>
+      <div class="metric-bar"><div class="metric-fill" style="width:${val}%;background:${c}"></div></div>
+    </div>`;
+  }).join('');
+
+  const findingsHtml = findings.map(f => `
+    <div class="finding">
+      <div class="finding-dot ${f.level||'low'}"></div>
+      <div class="finding-cat">${f.category||''}</div>
+      <div class="finding-text">${f.text||''}</div>
+    </div>`).join('') || '<div class="finding" style="color:var(--t3)">No findings</div>';
+
+  const triggersHtml = pol.triggered_rules?.length
+    ? `<div class="rule-triggers">${pol.triggered_rules.map(r=>`<span class="rule-chip">⚑ ${r}</span>`).join('')}</div>`
+    : '';
+
+  const html = `<div class="result-card ${cardClass}" id="resultCard">
+    <div class="result-header">
+      <div>
+        <div class="pkg-name">${result.package}</div>
+        <div class="pkg-version">${result.pypi ? 'v'+result.pypi.version : 'not on PyPI'} · ${result.pypi?.license||'?'}</div>
+      </div>
+      <span class="verdict-badge ${verdict}" style="margin-left:12px">${verdict}</span>
+      <span class="decision-badge ${decision}">${decision==='INSTALL'?'✓':decision==='WARN'?'⚠':'✕'} ${decision}</span>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--b2)" stroke-width="4"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ringColor}" stroke-width="4"
+            stroke-dasharray="${circumference}" stroke-dashoffset="${dashoffset}"
+            stroke-linecap="round" style="transition:stroke-dashoffset .6s ease"/>
+          <text x="26" y="26" class="score-num" fill="${ringColor}" font-family="JetBrains Mono" font-size="11" font-weight="600" text-anchor="middle" dominant-baseline="central">${score}</text>
+        </svg>
+      </div>
+    </div>
+    <div class="facts-row">${factsHtml}</div>
+    <div class="metrics-row">${metricsHtml}</div>
+    <div class="findings-list">${findingsHtml}</div>
+    ${triggersHtml}
+    <div class="analysis-box">
+      <strong>Analysis</strong>${ai.analysis||''}
+      <div style="margin-top:8px;font-style:italic;color:var(--t1)">${ai.recommendation||''}</div>
+    </div>
+  </div>`;
+
+  const area = document.getElementById('resultArea');
+  area.innerHTML = html;
+}
+
+// Enter key support
+document.getElementById('pkgInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startScan();
+});
+</script>
+</body>
+</html>

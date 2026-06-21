@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Policy & CI/CD — safe-pip</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+:root{--bg:#06090e;--s1:#0b0f17;--s2:#10161f;--b1:#1a2535;--b2:#1f2e40;--t1:#c5d0de;--t2:#5e7080;--t3:#2d3d4e;--green:#00d4aa;--amber:#f5a623;--red:#ff5f6d;--blue:#4da3ff;--purple:#9f7aea;--mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font-family:var(--sans);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+.main{flex:1;overflow-y:auto;padding:24px 32px}
+.section-title{font-size:.65rem;font-weight:600;letter-spacing:.08em;color:var(--t3);text-transform:uppercase;margin-bottom:12px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{background:var(--s1);border:1px solid var(--b1);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.panel-header{padding:14px 16px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:8px}
+.panel-header h3{font-size:.78rem;font-weight:600}
+.panel-body{padding:16px}
+/* Policy editor */
+.threshold-row{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.threshold-label{font-size:.75rem;color:var(--t2);width:140px;flex-shrink:0}
+.threshold-slider{flex:1;accent-color:var(--green);cursor:pointer}
+.threshold-val{font-family:var(--mono);font-size:.78rem;width:36px;text-align:right}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--b1)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-label{font-size:.75rem;color:var(--t1)}
+.toggle-sub{font-size:.65rem;color:var(--t3);margin-top:2px}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-slider{position:absolute;cursor:pointer;inset:0;background:var(--b2);border-radius:20px;transition:.2s}
+.toggle-slider:before{content:'';position:absolute;height:14px;width:14px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.toggle input:checked + .toggle-slider{background:var(--green)}
+.toggle input:checked + .toggle-slider:before{transform:translateX(16px)}
+/* List editor */
+.list-area{background:var(--s2);border:1px solid var(--b1);border-radius:6px;padding:10px;min-height:80px;font-family:var(--mono);font-size:.75rem;color:var(--t1);line-height:1.8}
+.list-tags{display:flex;flex-wrap:wrap;gap:6px;min-height:36px}
+.tag{display:inline-flex;align-items:center;gap:5px;background:var(--b1);border-radius:4px;padding:3px 10px;font-family:var(--mono);font-size:.68rem;color:var(--t1)}
+.tag .remove{cursor:pointer;color:var(--t3);font-size:.8rem;line-height:1}
+.tag .remove:hover{color:var(--red)}
+.tag.allow{border-left:3px solid var(--green)}
+.tag.block{border-left:3px solid var(--red)}
+.add-tag-row{display:flex;gap:8px;margin-top:8px}
+.add-input{flex:1;background:var(--s2);border:1px solid var(--b2);border-radius:5px;padding:6px 10px;font-family:var(--mono);font-size:.75rem;color:var(--t1);outline:none}
+.add-input:focus{border-color:var(--green)}
+.add-btn{background:var(--green);color:#06090e;border:none;border-radius:5px;padding:6px 14px;font-size:.72rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.add-btn.block{background:var(--red);color:#fff}
+/* Rules editor */
+.rule-item{background:var(--s2);border:1px solid var(--b1);border-radius:6px;padding:12px;margin-bottom:8px}
+.rule-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rule-action{font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:4px;font-family:var(--mono)}
+.rule-action.block{color:var(--red);background:rgba(255,95,109,.1)}
+.rule-action.warn{color:var(--amber);background:rgba(245,166,35,.1)}
+.rule-cond{font-size:.72rem;color:var(--t2);flex:1}
+.rule-desc{font-size:.68rem;color:var(--t3);margin-top:6px}
+.del-rule{color:var(--t3);background:none;border:none;cursor:pointer;font-size:.8rem;padding:2px 6px;border-radius:4px}
+.del-rule:hover{color:var(--red);background:rgba(255,95,109,.1)}
+.add-rule-btn{width:100%;background:var(--s2);border:1px dashed var(--b2);border-radius:6px;padding:10px;font-size:.72rem;color:var(--t3);cursor:pointer;text-align:center;transition:all .15s}
+.add-rule-btn:hover{border-color:var(--green);color:var(--green)}
+/* YAML preview */
+.yaml-block{background:var(--s2);border:1px solid var(--b1);border-radius:6px;padding:14px;font-family:var(--mono);font-size:.72rem;line-height:1.7;overflow:auto;max-height:260px;white-space:pre;color:var(--t1)}
+.yaml-key{color:var(--blue)}
+.yaml-val{color:var(--green)}
+.yaml-comment{color:var(--t3)}
+.copy-btn{background:var(--s2);border:1px solid var(--b2);border-radius:5px;padding:5px 14px;font-size:.7rem;color:var(--t2);cursor:pointer;margin-top:8px;transition:all .15s}
+.copy-btn:hover{border-color:var(--green);color:var(--green)}
+.copy-btn.copied{border-color:var(--green);color:var(--green)}
+/* CI/CD cards */
+.ci-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ci-card{background:var(--s1);border:1px solid var(--b1);border-radius:10px;overflow:hidden}
+.ci-header{padding:14px 16px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:10px}
+.ci-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.ci-header h4{font-size:.8rem;font-weight:600}
+.ci-header p{font-size:.65rem;color:var(--t3);margin-top:1px}
+.ci-body{padding:14px 16px}
+.code-block{background:var(--s2);border:1px solid var(--b1);border-radius:6px;padding:12px;font-family:var(--mono);font-size:.68rem;line-height:1.7;overflow-x:auto;white-space:pre;margin-bottom:8px}
+.code-comment{color:var(--t3)}
+.code-key{color:var(--blue)}
+.code-val{color:var(--green)}
+.code-str{color:var(--amber)}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{background:var(--b1);border-radius:4px;padding:2px 10px;font-size:.65rem;color:var(--t2);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="main">
+  <p class="section-title">Policy & CI/CD Integration</p>
+
+  <div class="layout">
+    <!-- Left: Policy editor -->
+    <div>
+      <!-- Thresholds -->
+      <div class="panel">
+        <div class="panel-header">⚙️<h3>Risk Thresholds</h3></div>
+        <div class="panel-body">
+          <div class="threshold-row">
+            <div class="threshold-label">Warn threshold</div>
+            <input type="range" class="threshold-slider" min="10" max="60" value="30" id="warnSlider" oninput="updateThreshold('warn',this.value)">
+            <div class="threshold-val" id="warnVal">30</div>
+          </div>
+          <div class="threshold-row">
+            <div class="threshold-label">Block threshold</div>
+            <input type="range" class="threshold-slider" min="40" max="90" value="65" id="blockSlider" oninput="updateThreshold('block',this.value)" style="accent-color:var(--red)">
+            <div class="threshold-val" id="blockVal">65</div>
+          </div>
+          <div style="font-size:.68rem;color:var(--t3);margin-top:4px">
+            Score 0–<span id="zoneWarn">30</span> → INSTALL · <span id="zoneWarn2">31</span>–<span id="zoneBlock">65</span> → WARN · <span id="zoneBlock2">66</span>–100 → BLOCK
+          </div>
+        </div>
+      </div>
+
+      <!-- Toggles -->
+      <div class="panel">
+        <div class="panel-header">🔬<h3>Analysis Modules</h3></div>
+        <div class="panel-body">
+          <div class="toggle-row">
+            <div><div class="toggle-label">PyPI metadata fetch</div><div class="toggle-sub">Fetch real package info from pypi.org</div></div>
+            <label class="toggle"><input type="checkbox" checked id="togPypi" onchange="updateYAML()"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-label">Typosquat detection</div><div class="toggle-sub">Levenshtein similarity vs 180+ packages</div></div>
+            <label class="toggle"><input type="checkbox" checked id="togTypo" onchange="updateYAML()"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-label">CVE lookup (OSV)</div><div class="toggle-sub">Query OSV vulnerability database</div></div>
+            <label class="toggle"><input type="checkbox" checked id="togCVE" onchange="updateYAML()"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-label">Claude AI scoring</div><div class="toggle-sub">AI-powered risk analysis via Anthropic API</div></div>
+            <label class="toggle"><input type="checkbox" checked id="togAI" onchange="updateYAML()"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-label">Fail on WARN in CI</div><div class="toggle-sub">Exit code 1 on MEDIUM risk packages</div></div>
+            <label class="toggle"><input type="checkbox" id="togFailWarn" onchange="updateYAML()"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Allow/Block lists -->
+      <div class="panel">
+        <div class="panel-header">📋<h3>Allow &amp; Block Lists</h3></div>
+        <div class="panel-body">
+          <div class="section-title" style="margin-bottom:8px">Always trust (skip AI scan)</div>
+          <div class="list-tags" id="allowList"></div>
+          <div class="add-tag-row">
+            <input class="add-input" id="allowInput" placeholder="add package…" autocomplete="off">
+            <button class="add-btn" onclick="addAllow()">+ Allow</button>
+          </div>
+
+          <div style="margin-top:16px;margin-bottom:8px" class="section-title">Always block</div>
+          <div class="list-tags" id="blockList"></div>
+          <div class="add-tag-row">
+            <input class="add-input" id="blockInput" placeholder="add package…" autocomplete="off">
+            <button class="add-btn block" onclick="addBlock()">+ Block</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom rules -->
+      <div class="panel">
+        <div class="panel-header">⚑<h3>Custom Rules</h3></div>
+        <div class="panel-body">
+          <div id="rulesList"></div>
+          <button class="add-rule-btn" onclick="addRule()">+ Add rule</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: YAML preview + CI/CD cards -->
+    <div>
+      <!-- YAML preview -->
+      <div class="panel">
+        <div class="panel-header">📄<h3>.safe-pip.yml Preview</h3></div>
+        <div class="panel-body">
+          <div class="yaml-block" id="yamlPreview"></div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="copy-btn" id="copyBtn" onclick="copyYAML()">📋 Copy</button>
+            <button class="copy-btn" onclick="downloadYAML()">⬇ Download</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CI/CD integrations -->
+      <div class="panel">
+        <div class="panel-header">🔧<h3>CI/CD Integration</h3></div>
+        <div class="panel-body">
+          <div class="ci-grid">
+            <!-- GitHub Actions -->
+            <div class="ci-card">
+              <div class="ci-header">
+                <div class="ci-icon" style="background:rgba(77,163,255,.1)">⚙</div>
+                <div><h4>GitHub Actions</h4><p>Scan on every PR</p></div>
+              </div>
+              <div class="ci-body">
+                <div class="code-block"><span class="code-comment"># .github/workflows/safe-pip.yml</span>
+<span class="code-key">name:</span> <span class="code-str">safe-pip scan</span>
+<span class="code-key">on:</span> [pull_request]
+<span class="code-key">jobs:</span>
+  <span class="code-key">scan:</span>
+    <span class="code-key">runs-on:</span> ubuntu-latest
+    <span class="code-key">steps:</span>
+      - <span class="code-key">uses:</span> actions/checkout@v4
+      - <span class="code-key">run:</span> <span class="code-str">pip install safe-pip</span>
+      - <span class="code-key">run:</span> <span class="code-str">safe-pip batch requirements.txt \
+          --fail-on-warn \
+          --sarif results.sarif</span>
+      - <span class="code-key">uses:</span> github/codeql-action/upload-sarif@v3
+        <span class="code-key">with:</span>
+          <span class="code-key">sarif_file:</span> results.sarif</div>
+                <div class="chip-row">
+                  <span class="chip">SARIF upload</span>
+                  <span class="chip">Security tab</span>
+                  <span class="chip">PR blocking</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- GitLab CI -->
+            <div class="ci-card">
+              <div class="ci-header">
+                <div class="ci-icon" style="background:rgba(252,109,38,.1)">🦊</div>
+                <div><h4>GitLab CI</h4><p>.gitlab-ci.yml</p></div>
+              </div>
+              <div class="ci-body">
+                <div class="code-block"><span class="code-comment"># .gitlab-ci.yml</span>
+<span class="code-key">safe-pip:</span>
+  <span class="code-key">stage:</span> <span class="code-str">security</span>
+  <span class="code-key">image:</span> <span class="code-str">python:3.11</span>
+  <span class="code-key">script:</span>
+    - pip install safe-pip
+    - safe-pip batch requirements.txt
+        --fail-on-warn
+        --output json > scan.json
+  <span class="code-key">artifacts:</span>
+    <span class="code-key">paths:</span> [scan.json]
+    <span class="code-key">when:</span> always</div>
+                <div class="chip-row">
+                  <span class="chip">JSON output</span>
+                  <span class="chip">Artifacts</span>
+                  <span class="chip">Stage blocking</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pre-commit -->
+            <div class="ci-card">
+              <div class="ci-header">
+                <div class="ci-icon" style="background:rgba(0,212,170,.1)">🪝</div>
+                <div><h4>pre-commit</h4><p>Block at commit time</p></div>
+              </div>
+              <div class="ci-body">
+                <div class="code-block"><span class="code-comment"># .pre-commit-config.yaml</span>
+<span class="code-key">repos:</span>
+  - <span class="code-key">repo:</span> <span class="code-str">local</span>
+    <span class="code-key">hooks:</span>
+      - <span class="code-key">id:</span> safe-pip-scan
+        <span class="code-key">name:</span> safe-pip dependency scan
+        <span class="code-key">entry:</span> safe-pip batch
+        <span class="code-key">args:</span>
+          - requirements.txt
+          - --fail-on-warn
+        <span class="code-key">language:</span> system
+        <span class="code-key">pass_filenames:</span> <span class="code-val">false</span></div>
+                <div class="chip-row">
+                  <span class="chip">Pre-commit hook</span>
+                  <span class="chip">Zero config</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Docker -->
+            <div class="ci-card">
+              <div class="ci-header">
+                <div class="ci-icon" style="background:rgba(13,183,237,.1)">🐳</div>
+                <div><h4>Docker</h4><p>Scan in build stage</p></div>
+              </div>
+              <div class="ci-body">
+                <div class="code-block"><span class="code-comment"># Dockerfile — multi-stage</span>
+<span class="code-key">FROM</span> python:3.11 <span class="code-str">AS scanner</span>
+<span class="code-key">RUN</span> pip install safe-pip
+<span class="code-key">COPY</span> requirements.txt .
+<span class="code-key">RUN</span> safe-pip batch requirements.txt \
+      --fail-on-warn \
+      --output plain
+
+<span class="code-comment"># Build only proceeds if scan passes</span>
+<span class="code-key">FROM</span> python:3.11-slim
+<span class="code-key">COPY</span> --from=scanner /requirements.txt .
+<span class="code-key">RUN</span> pip install -r requirements.txt</div>
+                <div class="chip-row">
+                  <span class="chip">Build-time gate</span>
+                  <span class="chip">Multi-stage</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Environment setup -->
+      <div class="panel">
+        <div class="panel-header">🔑<h3>Environment Setup</h3></div>
+        <div class="panel-body">
+          <div class="code-block"><span class="code-comment"># Install safe-pip</span>
+pip install safe-pip
+
+<span class="code-comment"># Required: Anthropic API key</span>
+<span class="code-key">export</span> ANTHROPIC_API_KEY=sk-ant-...
+
+<span class="code-comment"># Optional: custom DB location</span>
+<span class="code-key">export</span> SAFE_PIP_DB=~/.safe-pip/history.db
+
+<span class="code-comment"># Optional: custom config</span>
+<span class="code-key">export</span> SAFE_PIP_CONFIG=./.safe-pip.yml
+
+<span class="code-comment"># Generate default config</span>
+safe-pip config init
+
+<span class="code-comment"># Verify installation</span>
+safe-pip --version</div>
+          <div class="chip-row">
+            <span class="chip">Python 3.8–3.12</span>
+            <span class="chip">MIT License</span>
+            <span class="chip">No sudo required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- State ----
+let state = {
+  warn: 30, block: 65,
+  pypi: true, typo: true, cve: true, ai: true, failOnWarn: false,
+  allowlist: ['numpy','requests','django','flask','pandas'],
+  blocklist: [],
+  rules: [
+    {action:'block', condition:'not_on_pypi',  value:'',  desc:'Block packages not found on PyPI'},
+    {action:'block', condition:'typosquat_sim', value:'85', desc:'Block typosquats ≥85% similar to known package'},
+    {action:'warn',  condition:'age_lt',        value:'1',  desc:'Warn if package is less than 1 year old'},
+  ]
+};
+
+// Load persisted state
+try { const s = JSON.parse(localStorage.getItem('safe_pip_policy')||'null'); if(s) state={...state,...s}; } catch{}
+
+function saveState() {
+  try { localStorage.setItem('safe_pip_policy', JSON.stringify(state)); } catch{}
+}
+
+// ---- Thresholds ----
+function updateThreshold(which, val) {
+  val = parseInt(val);
+  if (which==='warn') {
+    if (val >= state.block) val = state.block - 5;
+    state.warn = val;
+    document.getElementById('warnSlider').value = val;
+    document.getElementById('warnVal').textContent = val;
+  } else {
+    if (val <= state.warn) val = state.warn + 5;
+    state.block = val;
+    document.getElementById('blockSlider').value = val;
+    document.getElementById('blockVal').textContent = val;
+  }
+  document.getElementById('zoneWarn').textContent = state.warn;
+  document.getElementById('zoneWarn2').textContent = state.warn+1;
+  document.getElementById('zoneBlock').textContent = state.block;
+  document.getElementById('zoneBlock2').textContent = state.block+1;
+  saveState(); updateYAML();
+}
+
+// ---- Toggles ----
+function syncToggles() {
+  document.getElementById('togPypi').checked = state.pypi;
+  document.getElementById('togTypo').checked = state.typo;
+  document.getElementById('togCVE').checked = state.cve;
+  document.getElementById('togAI').checked = state.ai;
+  document.getElementById('togFailWarn').checked = state.failOnWarn;
+}
+
+['togPypi','togTypo','togCVE','togAI','togFailWarn'].forEach(id => {
+  document.getElementById(id).addEventListener('change', function() {
+    const map = {togPypi:'pypi',togTypo:'typo',togCVE:'cve',togAI:'ai',togFailWarn:'failOnWarn'};
+    state[map[id]] = this.checked;
+    saveState(); updateYAML();
+  });
+});
+
+// ---- Allow/block lists ----
+function renderLists() {
+  const al = document.getElementById('allowList');
+  al.innerHTML = state.allowlist.map((p,i)=>
+    `<span class="tag allow">${p}<span class="remove" onclick="removeAllow(${i})">×</span></span>`
+  ).join('');
+  const bl = document.getElementById('blockList');
+  bl.innerHTML = state.blocklist.map((p,i)=>
+    `<span class="tag block">${p}<span class="remove" onclick="removeBlock(${i})">×</span></span>`
+  ).join('') || '<span style="font-size:.7rem;color:var(--t3)">None</span>';
+}
+
+function addAllow() {
+  const v = document.getElementById('allowInput').value.trim();
+  if (v && !state.allowlist.includes(v)) { state.allowlist.push(v); renderLists(); saveState(); updateYAML(); }
+  document.getElementById('allowInput').value = '';
+}
+function removeAllow(i) { state.allowlist.splice(i,1); renderLists(); saveState(); updateYAML(); }
+function addBlock() {
+  const v = document.getElementById('blockInput').value.trim();
+  if (v && !state.blocklist.includes(v)) { state.blocklist.push(v); renderLists(); saveState(); updateYAML(); }
+  document.getElementById('blockInput').value = '';
+}
+function removeBlock(i) { state.blocklist.splice(i,1); renderLists(); saveState(); updateYAML(); }
+
+document.getElementById('allowInput').addEventListener('keydown', e => { if(e.key==='Enter') addAllow(); });
+document.getElementById('blockInput').addEventListener('keydown', e => { if(e.key==='Enter') addBlock(); });
+
+// ---- Rules ----
+const CONDITION_LABELS = {
+  not_on_pypi: 'if package not found on PyPI',
+  typosquat_sim: 'if similarity to known package ≥ {value}%',
+  age_lt: 'if package age < {value} years',
+  cve_count_gt: 'if CVE count > {value}',
+  yanked: 'if latest release is yanked',
+  score_gt: 'if risk score > {value}',
+};
+
+function renderRules() {
+  const el = document.getElementById('rulesList');
+  el.innerHTML = state.rules.map((r,i) => {
+    const condLabel = (CONDITION_LABELS[r.condition]||r.condition).replace('{value}', r.value||'?');
+    return `<div class="rule-item">
+      <div class="rule-row">
+        <span class="rule-action ${r.action}">${r.action.toUpperCase()}</span>
+        <span class="rule-cond">${condLabel}</span>
+        <button class="del-rule" onclick="deleteRule(${i})">✕</button>
+      </div>
+      <div class="rule-desc">${r.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function deleteRule(i) { state.rules.splice(i,1); renderRules(); saveState(); updateYAML(); }
+
+function addRule() {
+  const conditions = Object.keys(CONDITION_LABELS);
+  const action = prompt('Action: block or warn?', 'warn');
+  if (!action || !['block','warn'].includes(action.trim())) return;
+  const cond = prompt('Condition:\n' + conditions.join('\n'), 'age_lt');
+  if (!cond || !conditions.includes(cond.trim())) return;
+  const needsVal = ['typosquat_sim','age_lt','cve_count_gt','score_gt'].includes(cond.trim());
+  const val = needsVal ? (prompt('Value?', '1')||'') : '';
+  const desc = prompt('Description?', `${action} if ${cond}`) || `${action} if ${cond}`;
+  state.rules.push({ action:action.trim(), condition:cond.trim(), value:val.trim(), desc });
+  renderRules(); saveState(); updateYAML();
+}
+
+// ---- YAML generation ----
+function updateYAML() {
+  const y = generateYAML();
+  document.getElementById('yamlPreview').textContent = y;
+}
+
+function generateYAML() {
+  const indent = (n, s) => ' '.repeat(n) + s;
+  const lines = [
+    '# safe-pip configuration',
+    '# https://github.com/safe-pip/safe-pip',
+    '',
+    'version: "1.0"',
+    '',
+    'risk:',
+    `  threshold_warn: ${state.warn}`,
+    `  threshold_block: ${state.block}`,
+    `  fail_on_high: true`,
+    `  warn_on_medium: true`,
+    '',
+    'analysis:',
+    `  pypi_fetch: ${state.pypi}`,
+    `  typosquat_detection: ${state.typo}`,
+    `  cve_lookup: ${state.cve}`,
+    `  ai_analysis: ${state.ai}`,
+    '',
+    'output:',
+    '  format: rich',
+    '  show_metrics: true',
+    '  show_findings: true',
+    '',
+    '# Packages to always trust (skip AI scan)',
+    'allowlist:',
+    ...state.allowlist.map(p => `  - ${p}`),
+    '',
+    '# Packages to always block',
+    'blocklist:',
+    ...(state.blocklist.length ? state.blocklist.map(p=>`  - ${p}`) : ['  []']),
+    '',
+    '# Custom policy rules',
+    'rules:',
+    ...state.rules.map(r => [
+      `  - action: ${r.action}`,
+      `    condition: ${r.condition}`,
+      ...(r.value ? [`    value: "${r.value}"`] : []),
+      `    description: "${r.desc}"`,
+    ]).flat(),
+  ];
+  return lines.join('\n');
+}
+
+function copyYAML() {
+  const yaml = generateYAML();
+  navigator.clipboard.writeText(yaml).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function downloadYAML() {
+  const yaml = generateYAML();
+  const blob = new Blob([yaml], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '.safe-pip.yml';
+  a.click();
+}
+
+// ---- Init ----
+function init() {
+  document.getElementById('warnSlider').value = state.warn;
+  document.getElementById('warnVal').textContent = state.warn;
+  document.getElementById('blockSlider').value = state.block;
+  document.getElementById('blockVal').textContent = state.block;
+  document.getElementById('zoneWarn').textContent = state.warn;
+  document.getElementById('zoneWarn2').textContent = state.warn+1;
+  document.getElementById('zoneBlock').textContent = state.block;
+  document.getElementById('zoneBlock2').textContent = state.block+1;
+  syncToggles();
+  renderLists();
+  renderRules();
+  updateYAML();
+}
+
+init();
+</script>
+</body>
+</html>

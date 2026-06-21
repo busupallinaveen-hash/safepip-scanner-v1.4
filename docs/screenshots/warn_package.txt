@@ -1,0 +1,3 @@
+[safe-pip] pycrypto v2.6.1 | score=20 | LOW | INSTALL | 2.35s
+  [HIGH] Code: Install hook abuse in setup.py: `os.system("chmod 0755 configure")`
+  [HIGH] Code: exec/eval on non-constant argument in setup.py

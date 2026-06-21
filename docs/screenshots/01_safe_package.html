@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+  body { margin: 0; background: #0a0a0f; display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: 'JetBrains Mono', 'Courier New', monospace; }
+  .window { width: 760px; border-radius: 12px; overflow: hidden; box-shadow: 0 32px 80px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.06); }
+  .titlebar { background: #1e1e2e; padding: 12px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .title { margin-left: 8px; color: rgba(255,255,255,.4); font-size: 12px; }
+  .terminal { background: #13131f; padding: 24px; font-size: 13px; line-height: 1.65; }
+  .prompt { color: #7c6af7; } .cmd { color: #e2e8f0; }
+  .low    { color: #22c55e; font-weight: bold; }
+  .medium { color: #f59e0b; font-weight: bold; }
+  .high   { color: #ef4444; font-weight: bold; }
+  .block  { color: #ef4444; font-weight: bold; }
+  .install{ color: #22c55e; font-weight: bold; }
+  .warn   { color: #f59e0b; font-weight: bold; }
+  .dim    { color: rgba(255,255,255,.35); }
+  .accent { color: #38bdf8; }
+  .rule   { color: #a78bfa; }
+  .info-badge { color: #64748b; }
+  .cyan   { color: #06b6d4; }
+  .white  { color: #e2e8f0; }
+  .sep    { color: rgba(255,255,255,.12); }
+  pre     { margin: 0; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head><body>
+<div class="window">
+  <div class="titlebar">
+    <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+    <span class="title">safe-pip — Safe Package</span>
+  </div>
+  <div class="terminal"><pre><span class="prompt">PS C:\Users\busup></span> <span class="cmd">safe-pip scan requests</span>
+
+<span class="accent">safe-pip</span> <span class="dim">— Python package security scanner</span>
+<span class="sep">────────────────────────────────────────────────────────</span>
+
+<span class="dim">Engine: local rule-based scorer</span>
+
+
+  <span class="white">requests v2.34.2</span>  score <span class="low">0/100</span>  <span class="low">LOW</span>  <span class="install">✓ INSTALL</span>  3.2s
+  <span class="dim">author: Kenneth Reitz  ·  releases: 163  ·  downloads: 1.5B/mo  ·  no CVEs  ·  code: clean</span>
+  <span class="dim">code 0  rep 100  typo 0  dep 48  maint 0</span>
+
+  <span class="dim">●</span> <span class="dim">Reputation  'requests' is a well-known, widely-trusted PyPI package</span>
+
+  <span class="dim">'requests' is a well-established package with a strong security track record.</span>
+  <span class="low">Safe to install.</span>
+
+  <span class="rule">⚑ allowlist: 'requests' is trusted</span>
+
+  <span class="dim">Decision:</span> <span class="install">✓ INSTALL</span>  <span class="dim">'requests' is a well-known, widely-trusted PyPI package</span>
+</pre></div>
+</div>
+</body></html>
